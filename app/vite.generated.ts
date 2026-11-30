@@ -9,10 +9,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { createHash } from 'crypto';
 import * as net from 'net';
 
-import { processThemeResources } from './build/plugins/application-theme-plugin/theme-handle.js';
-import { rewriteCssUrls } from './build/plugins/theme-loader/theme-loader-utils.js';
-import { addFunctionComponentSourceLocationBabel } from './build/plugins/react-function-location-plugin/react-function-location-plugin.js';
-import settings from './build/vaadin-dev-server-settings.json' with { type: 'json' };
+import { processThemeResources } from './target/plugins/application-theme-plugin/theme-handle.js';
+import { rewriteCssUrls } from './target/plugins/theme-loader/theme-loader-utils.js';
+import { addFunctionComponentSourceLocationBabel } from './target/plugins/react-function-location-plugin/react-function-location-plugin.js';
+import settings from './target/vaadin-dev-server-settings.json' with { type: 'json' };
 import {
   AssetInfo,
   ChunkInfo,
@@ -26,10 +26,10 @@ import {
 import brotli from 'rollup-plugin-brotli';
 import MagicString from 'magic-string';
 import checker from 'vite-plugin-checker';
-import postcssLit from './build/plugins/rollup-plugin-postcss-lit-custom/rollup-plugin-postcss-lit.js';
-import vaadinI18n from './build/plugins/rollup-plugin-vaadin-i18n/rollup-plugin-vaadin-i18n.js';
+import postcssLit from './target/plugins/rollup-plugin-postcss-lit-custom/rollup-plugin-postcss-lit.js';
+import vaadinI18n from './target/plugins/rollup-plugin-vaadin-i18n/rollup-plugin-vaadin-i18n.js';
 
-export { default as useLocalWebComponents } from './build/plugins/vite-plugin-local-web-components/index.ts';
+export { default as useLocalWebComponents } from './target/plugins/vite-plugin-local-web-components/index.ts';
 
 import { visualizer } from 'rollup-plugin-visualizer';
 import reactPlugin from '@vitejs/plugin-react';
@@ -143,7 +143,8 @@ const hasCommercialBanner = existsSync(commercialBannerComponent);
 // version. Vite uses this as the cssTarget as well, and an ES year would map to
 // browsers that are much older than these, which makes Lightning CSS rewrite
 // light-dark() into custom properties that only follow the operating system
-// preference.
+// preference. Keep the old browser check in IndexHtmlRequestHandler in line
+// with this list.
 const target = ['chrome152', 'edge152', 'firefox140', 'safari17.6', 'ios17.6'];
 
 // Block debug and trace logs.
@@ -323,6 +324,19 @@ function statsExtracterPlugin(): PluginOption {
           '\n'
         );
         frontendFiles[`index.ts`] = createHash('sha256').update(fileBuffer, 'utf8').digest('hex');
+      }
+      // A service worker in the frontend folder replaces the default one. It is
+      // built separately from the modules collected above, so hash it on its own.
+      if (settings.offlineEnabled) {
+        ['sw.ts', 'sw.js']
+          .filter((file) => existsSync(path.resolve(frontendFolder, file)))
+          .forEach((file) => {
+            const fileBuffer = readFileSync(path.resolve(frontendFolder, file), { encoding: 'utf-8' }).replace(
+              /\r\n/g,
+              '\n'
+            );
+            frontendFiles[file] = createHash('sha256').update(fileBuffer, 'utf8').digest('hex');
+          });
       }
       if (hasCommercialBanner) {
         const fileBuffer = readFileSync(commercialBannerComponent, { encoding: 'utf-8' }).replace(/\r\n/g, '\n');

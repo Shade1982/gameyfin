@@ -89,8 +89,8 @@ The edition stays selected and you pick the base game from the list.
 
 This branch adds an **Inspect metadata sources** button (magnifier-list icon) to every result in the manual metadata
 match dialog. It shows what each metadata provider returns for that result, side by side, so you can see which source
-gives the better information and whether your plugin priorities make sense. Nothing is shown anywhere else, so the rest
-of the UI stays uncluttered.
+gives the better information and whether your plugin priorities make sense. The inspector is also available for an
+existing game through its administration menu.
 
 * The inspection covers exactly what picking the result would merge: a pending **Combine** and an **Add base game**
   selection are included (the base game's sources are marked "(base game)").
@@ -149,8 +149,8 @@ you can **pin** that field to the source you prefer instead.
   pin the source that wins anyway, to remove the pin. **Reset pinned fields** removes all of them.
 * **In the match dialog:** pins are applied when you pick that result (the row shows a green pin). They belong to that
   exact selection, so picking a different result or changing the combined/base game selection starts without pins.
-* **On an existing game:** the pin icon next to the edit and search buttons in the game view opens the inspector for the
-  game's stored sources. **Apply** saves the pins and refreshes the game right away.
+* **On an existing game:** choose **Inspect metadata sources** in the game administration menu to open the inspector for
+  the game's stored sources. **Apply** saves the pins and refreshes the game right away.
 * A pin follows the *source*, not a frozen value: a metadata refresh keeps using the pinned source and picks up its
   updated data. If the pinned source stops providing the field, plugin priority decides again.
 * Fields you edited by hand are never overwritten by a pin. A new manual match replaces the pins of the game with the
@@ -189,12 +189,10 @@ The documentation and screenshots are available at [gameyfin.org](https://gameyf
 
 ### Feature branches
 
-These features are also available as standalone branches, each with its own README and screenshots:
+These features are also available on feature branches with their own README and screenshots:
 
 * [Server announcements](https://github.com/Shade1982/gameyfin/blob/feature/announcements/README.md) (`feature/announcements`)
-* [Improved metadata search](https://github.com/Shade1982/gameyfin/blob/feature/improved-metadata-search/README.md) (`feature/improved-metadata-search`)
-* [Inspect metadata sources](https://github.com/Shade1982/gameyfin/blob/feature/inspect-metadata-sources/README.md) (`feature/inspect-metadata-sources`)
-* [Pin metadata fields to a source](https://github.com/Shade1982/gameyfin/blob/feature/metadata-field-overrides/README.md) (`feature/metadata-field-overrides`)
+* [Metadata management](https://github.com/Shade1982/gameyfin/blob/feature/metadata-management/README.md) (`feature/metadata-management`)
 
 ### Contribute to Gameyfin
 

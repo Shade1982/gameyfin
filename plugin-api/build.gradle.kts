@@ -1,3 +1,7 @@
+import org.gradle.api.publish.maven.tasks.PublishToMavenLocal
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
+import org.gradle.plugins.signing.Sign
+
 plugins {
     kotlin("jvm")
     `java-library`
@@ -50,5 +54,12 @@ mavenPublishing {
             connection = "scm:git:git://github.com/gameyfin/gameyfin.git"
             developerConnection = "scm:git:ssh://git@github.com/gameyfin/gameyfin.git"
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val pluginApiTasks = allTasks.filter { it.project == project }
+    if (pluginApiTasks.any { it is PublishToMavenLocal } && pluginApiTasks.none { it is PublishToMavenRepository }) {
+        pluginApiTasks.filterIsInstance<Sign>().forEach { it.enabled = false }
     }
 }
