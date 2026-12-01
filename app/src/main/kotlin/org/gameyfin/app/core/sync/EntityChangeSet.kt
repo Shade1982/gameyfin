@@ -116,6 +116,7 @@ object EntityFieldMappings {
         "genres" to GameField.GENRES,
         "themes" to GameField.THEMES,
         "keywords" to GameField.KEYWORDS,
+        "series" to GameField.SERIES,
         "features" to GameField.FEATURES,
         "perspectives" to GameField.PERSPECTIVES,
         "metadata.fields" to GameField.FIELD_METADATA,
@@ -126,6 +127,7 @@ object EntityFieldMappings {
     val GAME_METADATA_FIELDS = listOf(
         GameField.PATH,
         GameField.FILE_SIZE,
+        GameField.IS_DIRECTORY,
         GameField.DOWNLOAD_COUNT,
         GameField.MATCH_CONFIRMED
     )
@@ -140,6 +142,10 @@ object EntityFieldMappings {
 
     val COLLECTION_PROPERTIES: Map<String, CollectionField> = mapOf(
         "name" to CollectionField.NAME,
+        "memberName" to CollectionField.NAME,
+        "visibility" to CollectionField.VISIBILITY,
+        "smartEnabled" to CollectionField.SMART_SETTINGS,
+        "smartRules" to CollectionField.SMART_SETTINGS,
         "description" to CollectionField.DESCRIPTION,
         "games" to CollectionField.GAME_IDS,
         "metadata" to CollectionField.METADATA,
@@ -155,6 +161,7 @@ object EntityFieldMappings {
 
         return buildList {
             if (previous.path != current.path) add(GameField.PATH)
+            if (previous.isDirectory != current.isDirectory) add(GameField.IS_DIRECTORY)
             if (previous.fileSize != current.fileSize) add(GameField.FILE_SIZE)
             if (previous.downloadCount != current.downloadCount) add(GameField.DOWNLOAD_COUNT)
             if (previous.matchConfirmed != current.matchConfirmed) add(GameField.MATCH_CONFIRMED)

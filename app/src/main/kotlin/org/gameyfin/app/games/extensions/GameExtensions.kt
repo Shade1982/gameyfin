@@ -43,6 +43,7 @@ fun Game.toAdminDto(): GameAdminDto {
         genres = this.genres,
         themes = this.themes,
         keywords = this.keywords.toList(),
+        series = this.series.toList(),
         features = this.features,
         perspectives = this.perspectives,
         images = this.images.map { it.toDto() },
@@ -72,6 +73,7 @@ fun Game.toUserDto(): GameUserDto {
         genres = this.genres,
         themes = this.themes,
         keywords = this.keywords.toList(),
+        series = this.series.toList(),
         features = this.features,
         perspectives = this.perspectives,
         images = this.images.map { it.toDto() },
@@ -100,6 +102,7 @@ fun Game.toSummaryDto(admin: Boolean): GameSummaryDto {
         genres = this.genres.toList().ifEmpty { null },
         themes = this.themes.toList().ifEmpty { null },
         keywords = this.keywords.toList().ifEmpty { null },
+        series = this.series.toList().ifEmpty { null },
         features = this.features.toList().ifEmpty { null },
         perspectives = this.perspectives.toList().ifEmpty { null },
         fileSize = this.metadata.fileSize ?: 0L,
@@ -135,6 +138,7 @@ fun Game.toPatchDto(fields: Set<GameField>, admin: Boolean): GamePatchDto? {
             GameField.GENRES -> values.copy(genres = genres.toList())
             GameField.THEMES -> values.copy(themes = themes.toList())
             GameField.KEYWORDS -> values.copy(keywords = keywords.toList())
+            GameField.SERIES -> values.copy(series = series.toList())
             GameField.FEATURES -> values.copy(features = features.toList())
             GameField.PERSPECTIVES -> values.copy(perspectives = perspectives.toList())
             GameField.IMAGES -> values.copy(
@@ -145,6 +149,7 @@ fun Game.toPatchDto(fields: Set<GameField>, admin: Boolean): GamePatchDto? {
             GameField.VIDEO_URLS -> values.copy(videoUrls = videoUrls.map { it.toString() })
             GameField.MEDIA_ORDER -> values.copy(mediaOrder = mediaOrder.toList())
             GameField.FILE_SIZE -> values.copy(fileSize = metadata.fileSize ?: 0L)
+            GameField.IS_DIRECTORY -> values.copy(directory = metadata.isDirectory)
             GameField.PATH -> values.copy(path = metadata.path)
             GameField.DOWNLOAD_COUNT -> values.copy(downloadCount = metadata.downloadCount)
             GameField.MATCH_CONFIRMED -> values.copy(matchConfirmed = metadata.matchConfirmed)
@@ -158,6 +163,7 @@ fun Game.toPatchDto(fields: Set<GameField>, admin: Boolean): GamePatchDto? {
 
 fun GameMetadata.toAdminDto(): GameMetadataAdminDto {
     return GameMetadataAdminDto(
+        directory = isDirectory,
         fileSize = this.fileSize ?: 0L,
         downloadCount = this.downloadCount,
         path = this.path,
@@ -169,6 +175,7 @@ fun GameMetadata.toAdminDto(): GameMetadataAdminDto {
 
 fun GameMetadata.toUserDto(): GameMetadataUserDto {
     return GameMetadataUserDto(
+        directory = isDirectory,
         fileSize = this.fileSize ?: 0L
     )
 }
