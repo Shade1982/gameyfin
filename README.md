@@ -25,20 +25,6 @@ user-friendly interface.
 Download your game files directly from the web UI, share your library with friends, and enjoy your games like never
 before.
 
-### Server announcements
-
-Configure a server message for the home page in **Administration → System**. Edit
-**Server Message (HTML)** and use **Show Server Message** to control whether it appears above the library and collection
-sections. Leave the message empty or turn off the checkbox to hide it.
-
-Messages support HTML, including inline styling.
-
-![Dashboard Server Message setting on the System page](assets/screenshots/announcements/admin-system.png)
-
-The message is then shown to all users on the home page.
-
-![Server message on the home page](assets/screenshots/announcements/home-message.png)
-
 ### Improved metadata search
 
 The manual metadata match dialog lets you combine two search results. Sometimes the same game shows
@@ -186,13 +172,6 @@ The documentation and screenshots are available at [gameyfin.org](https://gameyf
 🔌 Easily expandable with plugins  
 🔒 Integrates into your SSO solution via OAuth2 / OpenID Connect  
 🆓 **100% open source and free to use without any paywall.**
-
-### Feature branches
-
-The merged features are also documented on their original feature branches:
-
-* [Server announcements](https://github.com/Shade1982/gameyfin/blob/feature/announcements/README.md) (`feature/announcements`)
-* [Metadata management](https://github.com/Shade1982/gameyfin/blob/feature/metadata-management/README.md) (`feature/metadata-management`, merged into `main`)
 
 ### Contribute to Gameyfin
 
