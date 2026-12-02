@@ -27,7 +27,7 @@ before.
 
 ### Server announcements
 
-This branch adds a configurable server message to the home page. In **Administration → System**, edit
+Configure a server message for the home page in **Administration → System**. Edit
 **Server Message (HTML)** and use **Show Server Message** to control whether it appears above the library and collection
 sections. Leave the message empty or turn off the checkbox to hide it.
 
@@ -41,7 +41,7 @@ The message is then shown to all users on the home page.
 
 ### Improved metadata search
 
-This branch improves the manual metadata match dialog. First, you can combine two search results. Sometimes the same game shows
+The manual metadata match dialog lets you combine two search results. Sometimes the same game shows
 up on two lines, for example when GOG and Steam list different release years. Click **Combine with another result** on
 one line, then pick the second line. The provider IDs of both are used together and merged with the usual plugin
 priorities, as if Gameyfin had merged them itself.
@@ -87,7 +87,7 @@ The edition stays selected and you pick the base game from the list.
 
 ### Inspect metadata sources
 
-This branch adds an **Inspect metadata sources** button (magnifier-list icon) to every result in the manual metadata
+An **Inspect metadata sources** button (magnifier-list icon) is available on every result in the manual metadata
 match dialog. It shows what each metadata provider returns for that result, side by side, so you can see which source
 gives the better information and whether your plugin priorities make sense. The inspector is also available for an
 existing game through its administration menu.
@@ -142,7 +142,7 @@ The plugin details show how many fields of your library each metadata plugin cur
 
 ### Pin metadata fields to a source
 
-This branch builds on the inspector and makes it interactive. When plugin priority picks the worse value for a field,
+The inspector is interactive: when plugin priority picks the worse value for a field,
 you can **pin** that field to the source you prefer instead.
 
 * In the inspector, click the pin next to a value to use that source for the field. Click the pin on a pinned value, or
@@ -189,10 +189,10 @@ The documentation and screenshots are available at [gameyfin.org](https://gameyf
 
 ### Feature branches
 
-These features are also available on feature branches with their own README and screenshots:
+The merged features are also documented on their original feature branches:
 
 * [Server announcements](https://github.com/Shade1982/gameyfin/blob/feature/announcements/README.md) (`feature/announcements`)
-* [Metadata management](https://github.com/Shade1982/gameyfin/blob/feature/metadata-management/README.md) (`feature/metadata-management`)
+* [Metadata management](https://github.com/Shade1982/gameyfin/blob/feature/metadata-management/README.md) (`feature/metadata-management`, merged into `main`)
 
 ### Contribute to Gameyfin
 
