@@ -186,7 +186,7 @@ export default function MatchGameModal({
                                 )}
 
                                 <div>
-                                    <GameSearchResults results={searchResults} actions={item => (
+                                    <GameSearchResults results={searchResults} dependencies={[combineBase, primary, pinned, isMatching]} actions={item => (
                                         <div className="flex flex-row gap-1">
                                             <Tooltip>
                                                 <Tooltip.Trigger>

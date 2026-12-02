@@ -9,9 +9,11 @@ import {pluginState} from "Frontend/state/PluginState";
 import PluginIcon from "../plugin/PluginIcon";
 
 /** Search and mutation state stay in the requesting dialog across layout changes. */
-export default function GameSearchResults({results, actions}: {
+export default function GameSearchResults({results, actions, dependencies}: {
     results: GameSearchResultDto[];
     actions: (result: GameSearchResultDto) => ReactNode;
+    /** State captured by `actions`. The table caches rows, so they must be re-rendered when it changes. */
+    dependencies?: readonly unknown[];
 }) {
     const compact = useMediaQuery(COMPACT_QUERY);
     const plugins = useSnapshot(pluginState).state;
@@ -62,7 +64,7 @@ export default function GameSearchResults({results, actions}: {
                         <Table.Column id="sources" className="w-px whitespace-nowrap">Sources</Table.Column>
                         <Table.Column id="actions" className="w-px whitespace-nowrap">Actions</Table.Column>
                     </Table.Header>
-                    <Table.Body items={results} renderEmptyState={() => empty}>
+                    <Table.Body items={results} dependencies={dependencies} renderEmptyState={() => empty}>
                         {item => <Table.Row key={item.id}>
                             {fields(item).map(field => <Table.Cell key={field.label}
                                                                    className="align-middle">{field.content}</Table.Cell>)}
