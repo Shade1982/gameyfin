@@ -29,8 +29,8 @@ const IMAGE_FIELDS = ["coverImage", "headerImage"];
 const COUNT_ONLY_FIELDS = ["keywords", "videoUrls"];
 // URLs differ between providers by nature, so these are never flagged as conflicting
 const NOT_COMPARABLE_FIELDS = [...IMAGE_FIELDS, "images", "videoUrls"];
-// Media fields are automatically combined from all sources and not shown in the manual selector
-const MEDIA_FIELDS = ["coverImage", "headerImage", "images", "videoUrls"];
+// Media fields (screenshots and videos) are automatically combined from all sources and not shown in the manual selector
+const MEDIA_FIELDS = ["images", "videoUrls"];
 const MAX_SCREENSHOT_THUMBNAILS = 3;
 
 function comparisonKey(field: string, values: string[]): string {
