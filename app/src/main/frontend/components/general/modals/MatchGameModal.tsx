@@ -9,6 +9,7 @@ import {
     MagnifyingGlassIcon,
     PlusCircleIcon,
     PushPinIcon,
+    WarningIcon,
     XIcon
 } from "@phosphor-icons/react";
 import InspectMetadataSourcesModal from "./InspectMetadataSourcesModal";
@@ -112,9 +113,23 @@ export default function MatchGameModal({
         setCombineBase(null);
     }
 
-    // Each provider can only supply one ID, so results sharing a provider cannot be combined
-    function sharesProvider(result: GameSearchResultDto) {
-        return combineBase !== null && Object.keys(result.originalIds).some(key => key in combineBase.originalIds);
+    // Check if result has any providers in common with the selected base (combine or primary)
+    function hasOverlappingProviders(result: GameSearchResultDto): boolean {
+        const base = primary ? primary.ids : combineBase?.originalIds;
+        if (!base) return false;
+        return Object.keys(result.originalIds).some(key => key in base);
+    }
+
+    // Check if result shares ALL providers with the selected base (completely redundant)
+    function sharesAllProviders(result: GameSearchResultDto): boolean {
+        const base = primary ? primary.ids : combineBase?.originalIds;
+        if (!base) return false;
+        const baseProviders = Object.keys(base);
+        const resultProviders = Object.keys(result.originalIds);
+        return baseProviders.length > 0 && 
+               resultProviders.length > 0 &&
+               baseProviders.length === resultProviders.length &&
+               baseProviders.every(key => key in result.originalIds);
     }
 
     function label(result: GameSearchResultDto) {
@@ -176,7 +191,7 @@ export default function MatchGameModal({
                                     <div className="flex flex-row items-center gap-2 mb-4">
                                         <p className="flex-1 text-sm">
                                             Combining with <b>{label(combineBase)}</b>. Pick the second result that
-                                            describes the same game. Results from the same source are disabled.
+                                            describes the same game. If sources overlap, values from the first result take priority.
                                         </p>
                                         <Button size="sm" variant="tertiary" isDisabled={isMatching !== null}
                                                 onPress={() => setCombineBase(null)}>
@@ -192,13 +207,27 @@ export default function MatchGameModal({
                                                 <Tooltip.Trigger>
                                                     <Button isIconOnly size="sm" variant="tertiary"
                                                             aria-label="Inspect metadata sources"
-                                                            isDisabled={isMatching !== null || item.id === combineBase?.id || sharesProvider(item)}
+                                                            isDisabled={isMatching !== null || item.id === combineBase?.id || sharesAllProviders(item)}
                                                             onPress={() => inspect(item)}>
                                                         <ListMagnifyingGlassIcon/>
                                                     </Button>
                                                 </Tooltip.Trigger>
                                                 <Tooltip.Content placement="bottom">Inspect metadata sources</Tooltip.Content>
                                             </Tooltip>
+                                            {hasOverlappingProviders(item) && !sharesAllProviders(item) && (
+                                                <Tooltip>
+                                                    <Tooltip.Trigger>
+                                                        <span className="flex items-center px-1 text-warning">
+                                                            <WarningIcon size={16} weight="fill"/>
+                                                        </span>
+                                                    </Tooltip.Trigger>
+                                                    <Tooltip.Content placement="bottom">
+                                                        {combineBase 
+                                                            ? "This result shares a source with the base. Values from the base will take priority."
+                                                            : "This result shares a source with the primary. Only missing metadata will be used."}
+                                                    </Tooltip.Content>
+                                                </Tooltip>
+                                            )}
                                             {Object.keys(pinsFor(item)).length > 0 && (
                                                 <Tooltip>
                                                     <Tooltip.Trigger>
@@ -229,7 +258,7 @@ export default function MatchGameModal({
                                                     <Tooltip.Trigger>
                                                         <Button isIconOnly size="sm" variant="tertiary"
                                                                 aria-label="Add base game"
-                                                                isDisabled={isMatching !== null || item.id === combineBase?.id || sharesProvider(item)}
+                                                                isDisabled={isMatching !== null || item.id === combineBase?.id || sharesAllProviders(item)}
                                                                 onPress={() => addBaseGame(item)}>
                                                             <PlusCircleIcon/>
                                                         </Button>
@@ -243,7 +272,7 @@ export default function MatchGameModal({
                                                 <Tooltip.Trigger>
                                                     <Button isIconOnly size="sm"
                                                             aria-label={combineBase ? "Combine with this result" : primary ? "Use as base game" : `Pick ${item.title}`}
-                                                            isDisabled={isMatching !== null || item.id === combineBase?.id || sharesProvider(item)}
+                                                            isDisabled={isMatching !== null || item.id === combineBase?.id || sharesAllProviders(item)}
                                                             isPending={isMatching === item.id}
                                                             onPress={async () => {
                                                                 setIsMatching(item.id);
