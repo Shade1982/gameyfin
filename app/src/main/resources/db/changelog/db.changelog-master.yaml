@@ -1281,3 +1281,6 @@ databaseChangeLog:
   - include:
       file: db.changelog-metadata-management.yaml
       relativeToChangelogFile: true
+  - include:
+      file: db.changelog-game-update-notifications.yaml
+      relativeToChangelogFile: true

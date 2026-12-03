@@ -14,6 +14,35 @@ import kotlin.test.*
 
 class SeriesMigrationTest {
     @Test
+    fun `game update notification upgrade and rollback preserve existing links and versions`() {
+        val source = DriverManagerDataSource("jdbc:h2:mem:version-notice-${UUID.randomUUID()};DB_CLOSE_DELAY=-1", "sa", "")
+        val jdbc = JdbcTemplate(source)
+        val database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(JdbcConnection(source.connection))
+        Liquibase("db/changelog/db.changelog-master.yaml", ClassLoaderResourceAccessor(), database).use { migration ->
+            val contexts = Contexts()
+            val labels = LabelExpression()
+            val beforeNotice = migration.listUnrunChangeSets(contexts, labels)
+                .indexOfFirst { it.id == "game-update-notification-state" }
+            assertTrue(beforeNotice > 0)
+            migration.update(beforeNotice, contexts, labels)
+            jdbc.update("INSERT INTO GAME (ID, TITLE, CREATED_AT, UPDATED_AT) VALUES (1, 'Existing game', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+            jdbc.update("INSERT INTO GAME_STORE_LINK (ID, GAME_ID, STORE, STORE_APP_ID, TRACKED) VALUES (2, 1, 'steam', '123', TRUE)")
+            jdbc.update("INSERT INTO STORE_VERSION (ID, LINK_ID, BUILD_ID, BRANCH, LABEL) VALUES (3, 2, 'old', '', 'Old')")
+            jdbc.update("INSERT INTO GAME_VERSION_STATE (LINK_ID, INSTALLED_VERSION_ID, SOURCE) VALUES (2, 3, 'MANUAL')")
+
+            migration.update(contexts, labels)
+            migration.update(contexts, labels)
+            assertNull(jdbc.queryForObject("SELECT NOTIFIED_BUILD_ID FROM GAME_STORE_LINK WHERE ID = 2", String::class.java))
+            assertEquals(3L, jdbc.queryForObject("SELECT INSTALLED_VERSION_ID FROM GAME_VERSION_STATE WHERE LINK_ID = 2", Long::class.java))
+            jdbc.update("UPDATE GAME_STORE_LINK SET NOTIFIED_BUILD_ID = 'new', NOTIFIED_BRANCH = '' WHERE ID = 2")
+            migration.rollback(1, contexts, labels)
+            assertEquals("old", jdbc.queryForObject("SELECT BUILD_ID FROM STORE_VERSION WHERE ID = 3", String::class.java))
+            migration.update(1, contexts, labels)
+            assertNull(jdbc.queryForObject("SELECT NOTIFIED_BUILD_ID FROM GAME_STORE_LINK WHERE ID = 2", String::class.java))
+        }
+    }
+
+    @Test
     fun `upgrade preserves existing metadata supplements and overrides`() {
         val source = DriverManagerDataSource("jdbc:h2:mem:metadata-${UUID.randomUUID()};DB_CLOSE_DELAY=-1", "sa", "")
         val jdbc = JdbcTemplate(source)

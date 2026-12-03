@@ -39,6 +39,21 @@ The message is then shown to all users on the home page.
 
 ![Server message on the home page](assets/screenshots/announcements/home-message.png)
 
+### Game update notifications
+
+Admins receive an inbox notification when a linked store reports an update for a game's known installed version,
+and again if a newer version becomes available while the game is still outdated. All linked stores are checked.
+The daily version refresh, manual refreshes, and installed-version changes use the same comparison shown on the game
+page; an unknown installed version cannot be checked. Existing outdated games are notified on their next successful
+refresh. Notifications link to the game and are not repeated for an unchanged version, even if deleted from the inbox.
+
+![Admin inbox showing game update notifications](assets/screenshots/game-update-notification/notifications.png)
+
+In **Administration → Games → Manage library → Games**, choose **Show outdated** to list games in that library
+with an update available from any linked store. Games with unknown installed versions are excluded.
+
+![Library management filtered to outdated games](assets/screenshots/game-update-notification/show-outdated.png)
+
 ### Improved metadata search
 
 The manual metadata match dialog lets you combine two search results. Sometimes the same game shows
@@ -193,6 +208,7 @@ The merged features are also documented on their original feature branches:
 
 * [Server announcements](https://github.com/Shade1982/gameyfin/blob/feature/announcements/README.md) (`feature/announcements`)
 * [Metadata management](https://github.com/Shade1982/gameyfin/blob/feature/metadata-management/README.md) (`feature/metadata-management`, merged into `main`)
+* [Game update notifications](https://github.com/Shade1982/gameyfin/blob/feature/game-update-notification/README.md) (`feature/game-update-notification`)
 
 ### Contribute to Gameyfin
 

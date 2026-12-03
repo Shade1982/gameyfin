@@ -3,6 +3,7 @@ package org.gameyfin.app.games.versions
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.gameyfin.app.core.notifications.NotificationStore
 import org.gameyfin.app.games.entities.Game
 import org.gameyfin.app.games.entities.GameMetadata
 import org.gameyfin.app.games.repositories.GameRepository
@@ -30,8 +31,14 @@ class GameVersionStatusServiceTest {
         versionRepository,
         stateRepository,
         ObjectMapper(),
-        registryOf(activeStore(STEAM_INFO), activeStore(GOG_INFO), activeStore(EPIC_INFO))
+        registryOf(activeStore(STEAM_INFO), activeStore(GOG_INFO), activeStore(EPIC_INFO)),
+        mockk<NotificationStore>(relaxed = true)
     )
+
+    init {
+        every { linkRepository.findByIdForUpdate(any()) } answers { linkRepository.findById(firstArg()).orElse(null) }
+        every { versionRepository.findAllByLinkId(any()) } returns emptyList()
+    }
 
     @Test
     fun `status compares latest version only within installed branch`() {

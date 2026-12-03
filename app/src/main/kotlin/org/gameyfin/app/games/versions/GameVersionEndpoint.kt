@@ -16,6 +16,9 @@ class GameVersionEndpoint(
     fun getStatus(gameId: Long): List<GameStoreVersionStatusDto> = statusService.getStatus(gameId)
 
     @RolesAllowed(Role.Names.ADMIN)
+    fun getOutdatedGameIds(libraryId: Long): Set<Long> = statusService.getOutdatedGameIds(libraryId)
+
+    @RolesAllowed(Role.Names.ADMIN)
     fun setInstalledVersion(linkId: Long, versionId: Long?, detected: Boolean): GameStoreVersionStatusDto =
         statusService.setInstalledVersion(linkId, versionId, if (detected) LinkSource.AUTO else LinkSource.MANUAL)
 

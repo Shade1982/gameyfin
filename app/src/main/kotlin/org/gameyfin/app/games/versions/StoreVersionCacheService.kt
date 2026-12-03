@@ -10,13 +10,15 @@ import java.time.Instant
 class StoreVersionCacheService(
     private val linkRepository: GameStoreLinkRepository,
     private val versionRepository: StoreVersionRepository,
-    private val stateRepository: GameVersionStateRepository
+    private val stateRepository: GameVersionStateRepository,
+    private val statusService: GameVersionStatusService
 ) {
 
     @Transactional
     fun update(linkId: Long, versions: List<GameStoreVersion>, checkedAt: Instant = Instant.now()) {
-        val link = linkRepository.findByIdOrNull(linkId)
+        val link = linkRepository.findByIdForUpdate(linkId)
             ?: throw NoSuchElementException("Store link $linkId not found")
+        val previous = statusService.getStatus(link)
         val existing = versionRepository.findAllByLinkId(linkId)
             .associateBy { it.buildId to it.branch }
         val retained = mutableSetOf<Pair<String, String>>()
@@ -53,5 +55,6 @@ class StoreVersionCacheService(
                 .filterNot { it.id == installedVersionId }
         )
         link.versionsCheckedAt = checkedAt
+        statusService.notifyIfNewUpdate(link, previous)
     }
 }

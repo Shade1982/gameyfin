@@ -1,6 +1,10 @@
 package org.gameyfin.app.games.versions
 
+import org.gameyfin.app.core.notifications.NotificationStore
 import org.gameyfin.app.games.repositories.GameRepository
+import org.gameyfin.pluginapi.notifications.NotificationAction
+import org.gameyfin.pluginapi.notifications.NotificationActionType
+import org.gameyfin.pluginapi.notifications.NotificationRequest
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -49,45 +53,95 @@ class GameVersionStatusService(
     private val versionRepository: StoreVersionRepository,
     private val stateRepository: GameVersionStateRepository,
     private val objectMapper: ObjectMapper,
-    private val storeRegistry: GameStoreRegistry
+    private val storeRegistry: GameStoreRegistry,
+    private val notifications: NotificationStore
 ) {
+    private val newestFirst = compareBy<StoreVersionDto> { it.releasedAt ?: Instant.MIN }.thenBy { it.buildId }
 
     @Transactional(readOnly = true)
     fun getStatus(gameId: Long): List<GameStoreVersionStatusDto> {
         val links = linkRepository.findAllByGameId(gameId)
         val activeStores = storeRegistry.activeStores().associateBy { it.id }
-        return links.map { link ->
-            val versions = versionRepository.findAllByLinkId(link.id!!)
-                .map { it.toDto() }
-                .sortedWith(
-                    compareByDescending<StoreVersionDto> { it.releasedAt ?: Instant.MIN }
-                        .thenByDescending { it.buildId }
-                )
-            val state = stateRepository.findByIdOrNull(link.id!!)
-            val installedVersionId = state?.installedVersionId
-            val installedVersion = versions.firstOrNull { it.id == installedVersionId }
-            val newestFirst = compareBy<StoreVersionDto> { it.releasedAt ?: Instant.MIN }.thenBy { it.buildId }
-            // A side branch (e.g. "Classic") must not hide a newer release on the main branch
-            val latest = versions
-                .filter { it.branch == installedVersion?.branch.orEmpty() || it.branch.isEmpty() }
-                .maxWithOrNull(newestFirst)
-            GameStoreVersionStatusDto(
-                linkId = link.id!!,
-                store = link.store,
-                storeName = activeStores[link.store]?.info?.displayName ?: link.store,
-                storeAvailable = link.store in activeStores,
-                storeAppId = link.storeAppId,
-                tracked = link.tracked,
-                edition = link.edition,
-                versionsCheckedAt = link.versionsCheckedAt,
-                versions = versions,
-                installedVersionId = installedVersionId,
-                installedVersionSource = state?.source,
-                latestVersionId = latest?.id,
-                updateAvailable = if (installedVersion == null || latest == null) null
-                else installedVersion.id != latest.id
-            )
+        return links.map { link -> getStatus(link, activeStores) }
+    }
+
+    @Transactional(readOnly = true)
+    fun getOutdatedGameIds(libraryId: Long): Set<Long> {
+        val links = linkRepository.findAllByLibraryId(libraryId)
+        if (links.isEmpty()) return emptySet()
+        val versions = versionRepository.findAllByLibraryId(libraryId).groupBy { it.linkId }
+        val states = stateRepository.findAllByLibraryId(libraryId).associateBy { it.linkId }
+        return links.asSequence().filter { link ->
+            val linkVersions = versions[link.id].orEmpty().map { it.toDto() }
+            val installed = linkVersions.firstOrNull { it.id == states[link.id]?.installedVersionId }
+            val latest = latestVersion(linkVersions, installed)
+            installed != null && latest != null && installed.id != latest.id
+        }.map { it.gameId }.toSet()
+    }
+
+    private fun latestVersion(versions: List<StoreVersionDto>, installed: StoreVersionDto?): StoreVersionDto? =
+        versions.filter { it.branch == installed?.branch.orEmpty() || it.branch.isEmpty() }.maxWithOrNull(newestFirst)
+
+    private fun getStatus(link: GameStoreLink, activeStores: Map<String, ActiveGameStore>): GameStoreVersionStatusDto {
+        val versions = versionRepository.findAllByLinkId(link.id!!)
+            .map { it.toDto() }
+            .sortedWith(newestFirst.reversed())
+        val state = stateRepository.findByIdOrNull(link.id!!)
+        val installedVersionId = state?.installedVersionId
+        val installedVersion = versions.firstOrNull { it.id == installedVersionId }
+        // A side branch (e.g. "Classic") must not hide a newer release on the main branch
+        val latest = latestVersion(versions, installedVersion)
+        return GameStoreVersionStatusDto(
+            linkId = link.id!!,
+            store = link.store,
+            storeName = activeStores[link.store]?.info?.displayName ?: link.store,
+            storeAvailable = link.store in activeStores,
+            storeAppId = link.storeAppId,
+            tracked = link.tracked,
+            edition = link.edition,
+            versionsCheckedAt = link.versionsCheckedAt,
+            versions = versions,
+            installedVersionId = installedVersionId,
+            installedVersionSource = state?.source,
+            latestVersionId = latest?.id,
+            updateAvailable = if (installedVersion == null || latest == null) null
+            else installedVersion.id != latest.id
+        )
+    }
+
+    internal fun getStatus(link: GameStoreLink): GameStoreVersionStatusDto =
+        getStatus(link, storeRegistry.activeStores().associateBy { it.id })
+
+    internal fun notifyIfNewUpdate(link: GameStoreLink, previous: GameStoreVersionStatusDto) {
+        val current = getStatus(link)
+        if (current.updateAvailable != true) {
+            link.notifiedBuildId = null
+            link.notifiedBranch = null
+            return
         }
+        val latest = current.versions.first { it.id == current.latestVersionId }
+        val hasNotice = link.notifiedBuildId != null
+        if (latest.buildId == link.notifiedBuildId && latest.branch == link.notifiedBranch) return
+        val previousLatest = previous.versions.firstOrNull { it.id == previous.latestVersionId }
+        if (hasNotice && previous.updateAvailable == true && previousLatest != null &&
+            (latest.id == previousLatest.id || newestFirst.compare(latest, previousLatest) <= 0)
+        ) return
+
+        val game = gameRepository.findByIdOrNull(link.gameId)
+            ?: throw NoSuchElementException("Game ${link.gameId} not found")
+        val title = game.title?.trim()?.takeIf { it.isNotEmpty() } ?: "Game ${link.gameId}"
+        notifications.publish(
+            "core:game-version",
+            NotificationRequest(
+                "${title.take(120)}: ${current.storeName.take(40)} update available (${latest.label.take(50)})",
+                "A newer version is available for this linked store.",
+                actions = listOf(
+                    NotificationAction("view-game", "View game", NotificationActionType.LINK, "/game/${link.gameId}")
+                )
+            )
+        )
+        link.notifiedBuildId = latest.buildId
+        link.notifiedBranch = latest.branch
     }
 
     @Transactional
@@ -96,8 +150,9 @@ class GameVersionStatusService(
         versionId: Long?,
         source: LinkSource = LinkSource.MANUAL
     ): GameStoreVersionStatusDto {
-        val link = linkRepository.findByIdOrNull(linkId)
+        val link = linkRepository.findByIdForUpdate(linkId)
             ?: throw NoSuchElementException("Store link $linkId not found")
+        val previous = getStatus(link)
 
         if (versionId == null) {
             stateRepository.deleteById(linkId)
@@ -110,12 +165,13 @@ class GameVersionStatusService(
             state.source = source
             stateRepository.save(state)
         }
-        return getStatus(link.gameId).first { it.linkId == linkId }
+        notifyIfNewUpdate(link, previous)
+        return getStatus(link)
     }
 
     @Transactional
     fun detectInstalledVersion(linkId: Long): VersionDetectionResultDto {
-        val link = linkRepository.findByIdOrNull(linkId)
+        val link = linkRepository.findByIdForUpdate(linkId)
             ?: throw NoSuchElementException("Store link $linkId not found")
         val state = stateRepository.findByIdOrNull(linkId)
         if (state?.source == LinkSource.MANUAL) {
@@ -129,6 +185,7 @@ class GameVersionStatusService(
             )
         }
 
+        val previous = getStatus(link)
         val detectedVersion = findDetectedVersion(link)
 
         if (detectedVersion == null) {
@@ -136,6 +193,7 @@ class GameVersionStatusService(
                 state.installedVersionId = null
                 stateRepository.save(state)
             }
+            notifyIfNewUpdate(link, previous)
             return VersionDetectionResultDto(
                 detected = false,
                 installedVersionId = null,
@@ -148,6 +206,7 @@ class GameVersionStatusService(
         autoState.installedVersionId = detectedVersion.id
         autoState.source = LinkSource.AUTO
         stateRepository.save(autoState)
+        notifyIfNewUpdate(link, previous)
         return VersionDetectionResultDto(
             detected = true,
             installedVersionId = detectedVersion.id,
