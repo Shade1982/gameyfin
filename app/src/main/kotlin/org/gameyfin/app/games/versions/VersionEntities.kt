@@ -2,6 +2,8 @@ package org.gameyfin.app.games.versions
 
 import jakarta.persistence.*
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
 import java.time.Instant
 
 /** How an installed version was determined. Manual values are never overwritten by automation. */
@@ -43,7 +45,13 @@ class GameStoreLink(
 
     /** Free-text label such as "Anniversary Edition". Purely informational, it does not affect version checks. */
     @Column(length = 100)
-    var edition: String? = null
+    var edition: String? = null,
+
+    @Column(name = "notified_build_id")
+    var notifiedBuildId: String? = null,
+
+    @Column(name = "notified_branch")
+    var notifiedBranch: String? = null
 )
 
 /** Cached version/build of a store product. Steam only has build IDs, GOG has real version names. */
@@ -92,13 +100,27 @@ class GameVersionState(
 interface GameStoreLinkRepository : JpaRepository<GameStoreLink, Long> {
     fun findAllByGameId(gameId: Long): List<GameStoreLink>
 
+    @Query("select l from GameStoreLink l, Game g where l.gameId = g.id and g.library.id = :libraryId")
+    fun findAllByLibraryId(libraryId: Long): List<GameStoreLink>
+
     fun findByGameIdAndStoreAndStoreAppId(gameId: Long, store: String, storeAppId: String): GameStoreLink?
+
+    // Serialize cache refreshes and installed-version changes for the same store link.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select l from GameStoreLink l where l.id = :id")
+    fun findByIdForUpdate(id: Long): GameStoreLink?
 }
 
 interface StoreVersionRepository : JpaRepository<StoreVersion, Long> {
     fun findAllByLinkId(linkId: Long): List<StoreVersion>
 
+    @Query("select v from StoreVersion v, GameStoreLink l, Game g where v.linkId = l.id and l.gameId = g.id and g.library.id = :libraryId")
+    fun findAllByLibraryId(libraryId: Long): List<StoreVersion>
+
     fun findByIdAndLinkId(id: Long, linkId: Long): StoreVersion?
 }
 
-interface GameVersionStateRepository : JpaRepository<GameVersionState, Long>
+interface GameVersionStateRepository : JpaRepository<GameVersionState, Long> {
+    @Query("select s from GameVersionState s, GameStoreLink l, Game g where s.linkId = l.id and l.gameId = g.id and g.library.id = :libraryId")
+    fun findAllByLibraryId(libraryId: Long): List<GameVersionState>
+}

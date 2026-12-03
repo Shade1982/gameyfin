@@ -25,151 +25,20 @@ user-friendly interface.
 Download your game files directly from the web UI, share your library with friends, and enjoy your games like never
 before.
 
-### Server announcements
+### Game update notifications
 
-Configure a server message for the home page in **Administration → System**. Edit
-**Server Message (HTML)** and use **Show Server Message** to control whether it appears above the library and collection
-sections. Leave the message empty or turn off the checkbox to hide it.
+This branch notifies admins when a linked store reports an update for a game's known installed version,
+and again if a newer version becomes available while the game is still outdated. All linked stores are checked.
+The daily version refresh, manual refreshes, and installed-version changes use the same comparison shown on the game
+page; an unknown installed version cannot be checked. Existing outdated games are notified on their next successful
+refresh. Notifications link to the game and are not repeated for an unchanged version, even if deleted from the inbox.
 
-Messages support HTML, including inline styling.
+![Admin inbox showing game update notifications](assets/screenshots/game-update-notification/notifications.png)
 
-![Dashboard Server Message setting on the System page](assets/screenshots/announcements/admin-system.png)
+In **Administration → Games → Manage library → Games**, choose **Show outdated** to list games in that library
+with an update available from any linked store. Games with unknown installed versions are excluded.
 
-The message is then shown to all users on the home page.
-
-![Server message on the home page](assets/screenshots/announcements/home-message.png)
-
-### Improved metadata search
-
-The manual metadata match dialog lets you combine two search results. Sometimes the same game shows
-up on two lines, for example when GOG and Steam list different release years. Click **Combine with another result** on
-one line, then pick the second line. The provider IDs of both are used together and merged with the usual plugin
-priorities, as if Gameyfin had merged them itself.
-
-* Combining is always a manual action. Gameyfin never suggests or links results on its own, so similarly named games
-  (such as Mass Effect and Mass Effect Legendary Edition) are not mixed up.
-* Each provider supplies one ID per game, so results that share a provider with the first one are disabled.
-* No backend, API or database changes for combining. Only the match dialog changes.
-
-#### Screenshots
-
-Here the same game is listed on two lines, because one source has no release year. Each line has a **Combine** button
-(link icon), an **Add base game** button (plus icon) and the usual **Pick** button (arrow).
-
-![One game split over two search results](assets/screenshots/improved-metadata-search/split-results.png)
-
-After you press **Combine** on one line, that line and every line from the same source are disabled. Pick the second
-line to use both together.
-
-![Combining two results](assets/screenshots/improved-metadata-search/combine-mode.png)
-
-#### Adding a base game to an edition
-
-Special editions often have very little metadata of their own (sometimes just one image and a description). Click
-**Select this, then add a base game for missing metadata** on the edition (or on a combined edition), then pick the base
-game, using **Combine with another result** again if it is split over several lines.
-
-* The edition's metadata always wins. The base game only fills fields the edition leaves empty, such as the description
-  or screenshots. Nothing is overwritten, whatever the plugin priorities are.
-* If the base game has no metadata either, nothing is added. Gameyfin never invents metadata.
-* The base game is stored in its own table (`GAME_SUPPLEMENT`) and re-applied when metadata is refreshed. Existing tables
-  are not changed. Matching a game again without a base game removes it.
-
-##### Screenshots
-
-Search for the edition, then press the plus icon on the edition's line.
-
-![Edition and base game in the search results](assets/screenshots/improved-metadata-search/edition-results.png)
-
-The edition stays selected and you pick the base game from the list.
-
-![Picking the base game](assets/screenshots/improved-metadata-search/pick-base-game.png)
-
-### Inspect metadata sources
-
-An **Inspect metadata sources** button (magnifier-list icon) is available on every result in the manual metadata
-match dialog. It shows what each metadata provider returns for that result, side by side, so you can see which source
-gives the better information and whether your plugin priorities make sense. The inspector is also available for an
-existing game through its administration menu.
-
-* The inspection covers exactly what picking the result would merge: a pending **Combine** and an **Add base game**
-  selection are included (the base game's sources are marked "(base game)").
-* One column per source, one row per field. The value that ends up in the game, following the plugin priorities, is
-  highlighted in green.
-* Values from other sources that differ from the used value are marked with a warning icon and highlighted in yellow.
-* Each column header shows how many fields the source provided and how many of those it actually won. A source that
-  returned nothing or failed is shown as "No data" or "Error" (hover for the reason) instead of being left out.
-* Genres, platforms and so on use their display names, and a meaningless "Unknown" is hidden next to real values.
-* Cover, header and screenshots are shown as small thumbnails. Hover one for a bigger preview.
-* Click a summary to expand it. Keywords and videos show a count, hover to see them in full.
-* **Only show differences** hides the rows where the sources agree.
-* Inspecting is read-only: nothing is saved and no game is created or changed.
-* The data comes from a new admin-only endpoint, `GameEndpoint.inspectMetadataSources`. There are no database changes.
-
-#### Used in your library
-
-To see which plugin is giving you the most, open a metadata plugin in the plugin administration. It shows how many
-metadata fields of your games currently come from that plugin, per field. This is read from the field sources Gameyfin
-already stores for every game, so it needs no extra data (admin-only endpoint `GameEndpoint.getMetadataSourceStats`).
-Fields you edited yourself are not counted for any plugin.
-
-#### Screenshots
-
-Open the inspector with the magnifier-list icon on a search result. The value used in the game is highlighted in green.
-Here SteamGridDB wins the title, release, cover and header, while Steam supplies the rest.
-
-![Inspecting a search result](assets/screenshots/inspect-metadata-sources/overview.png)
-
-Hover a thumbnail for a bigger preview.
-
-![Thumbnail preview](assets/screenshots/inspect-metadata-sources/thumbnail-preview.png)
-
-**Only show differences** hides the rows where the sources agree. Images always count as different, as their URLs
-differ by nature.
-
-![Only show differences](assets/screenshots/inspect-metadata-sources/only-differences.png)
-
-An edition with a base game. The base game's source (here 0 used) only fills fields the edition leaves empty. Values
-that differ from the used one, such as the base game's title and release year, are marked with a warning icon.
-
-![Inspecting an edition with a base game](assets/screenshots/inspect-metadata-sources/edition-with-base-game.png)
-
-The plugin details show how many fields of your library each metadata plugin currently supplies.
-
-![SteamGridDB usage](assets/screenshots/inspect-metadata-sources/plugin-usage-steamgriddb.png)
-
-![Steam usage](assets/screenshots/inspect-metadata-sources/plugin-usage-steam.png)
-
-### Pin metadata fields to a source
-
-The inspector is interactive: when plugin priority picks the worse value for a field,
-you can **pin** that field to the source you prefer instead.
-
-* In the inspector, click the pin next to a value to use that source for the field. Click the pin on a pinned value, or
-  pin the source that wins anyway, to remove the pin. **Reset pinned fields** removes all of them.
-* **In the match dialog:** pins are applied when you pick that result (the row shows a green pin). They belong to that
-  exact selection, so picking a different result or changing the combined/base game selection starts without pins.
-* **On an existing game:** choose **Inspect metadata sources** in the game administration menu to open the inspector for
-  the game's stored sources. **Apply** saves the pins and refreshes the game right away.
-* A pin follows the *source*, not a frozen value: a metadata refresh keeps using the pinned source and picks up its
-  updated data. If the pinned source stops providing the field, plugin priority decides again.
-* Fields you edited by hand are never overwritten by a pin. A new manual match replaces the pins of the game with the
-  ones you set in that match.
-* Admin-only endpoints: `GameEndpoint.getMetadataLinks`, `GameEndpoint.setFieldOverrides`, and an optional
-  `fieldOverrides` argument on `matchManually`. Pins are stored in a new `game_field_override` table (Liquibase
-  changeset `2.6.0-game-field-override`).
-
-#### Screenshots
-
-The inspector opened from the game view of an existing game. Pins appear next to values that are not currently used.
-**Apply** saves them.
-
-![Inspector on an existing game](assets/screenshots/metadata-field-overrides/existing-game-inspector.png)
-
-Four fields pinned to the base game's source. Pinned values show a filled pin and are highlighted as used, while the
-values that lost are marked with a warning icon. **Reset pinned fields** removes all pins.
-
-![Pinned fields](assets/screenshots/metadata-field-overrides/pinned-fields.png)
+![Library management filtered to outdated games](assets/screenshots/game-update-notification/show-outdated.png)
 
 ### Documentation
 
@@ -186,13 +55,6 @@ The documentation and screenshots are available at [gameyfin.org](https://gameyf
 🔌 Easily expandable with plugins  
 🔒 Integrates into your SSO solution via OAuth2 / OpenID Connect  
 🆓 **100% open source and free to use without any paywall.**
-
-### Feature branches
-
-The merged features are also documented on their original feature branches:
-
-* [Server announcements](https://github.com/Shade1982/gameyfin/blob/feature/announcements/README.md) (`feature/announcements`)
-* [Metadata management](https://github.com/Shade1982/gameyfin/blob/feature/metadata-management/README.md) (`feature/metadata-management`, merged into `main`)
 
 ### Contribute to Gameyfin
 

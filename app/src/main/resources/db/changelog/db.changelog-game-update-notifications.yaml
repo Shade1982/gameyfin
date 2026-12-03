@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: game-update-notification-state
+      author: gameyfin
+      changes:
+        - addColumn:
+            tableName: GAME_STORE_LINK
+            columns:
+              - column:
+                  name: NOTIFIED_BUILD_ID
+                  type: varchar(255)
+              - column:
+                  name: NOTIFIED_BRANCH
+                  type: varchar(255)
+      rollback:
+        - dropColumn:
+            tableName: GAME_STORE_LINK
+            columnName: NOTIFIED_BUILD_ID
+        - dropColumn:
+            tableName: GAME_STORE_LINK
+            columnName: NOTIFIED_BRANCH

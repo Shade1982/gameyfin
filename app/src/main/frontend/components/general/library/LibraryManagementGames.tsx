@@ -18,9 +18,10 @@ import {
 import {CheckCircleIcon, MagnifyingGlassIcon, PencilIcon, StackIcon, TrashIcon} from "@phosphor-icons/react";
 import {useSnapshot} from "valtio/react";
 import {gameState} from "Frontend/state/GameState";
-import {GameEndpoint} from "Frontend/generated/endpoints";
+import {GameEndpoint, GameVersionEndpoint} from "Frontend/generated/endpoints";
 import GameUpdateDto from "Frontend/generated/org/gameyfin/app/games/dto/GameUpdateDto";
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
+import {taskState} from "Frontend/state/TaskState";
 import GameVersionEditorModal from "Frontend/components/general/modals/GameVersionEditorModal";
 import EditGameMetadataModal from "Frontend/components/general/modals/EditGameMetadataModal";
 import MatchGameModal from "Frontend/components/general/modals/MatchGameModal";
@@ -39,7 +40,11 @@ export default function LibraryManagementGames({library}: LibraryManagementGames
     const state = useSnapshot(gameState);
     const games = state.gamesByLibraryId[library.id] ? state.gamesByLibraryId[library.id] : [];
     const [searchTerm, setSearchTerm] = useState("");
-    const [filter, setFilter] = useState<"all" | "confirmed" | "nonConfirmed">("all");
+    const [filter, setFilter] = useState<"all" | "confirmed" | "nonConfirmed" | "outdated">("all");
+    const [outdatedIds, setOutdatedIds] = useState<Set<number> | null>(null);
+    const [outdatedError, setOutdatedError] = useState(false);
+    const [retry, setRetry] = useState(0);
+    const versionRefreshCount = useSnapshot(taskState).finishedCount["game-version-refresh"] ?? 0;
     const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({column: "title", direction: "ascending"});
 
     const [selectedGame, setSelectedGame] = useState<GameSummaryDto | undefined>(undefined);
@@ -48,9 +53,20 @@ export default function LibraryManagementGames({library}: LibraryManagementGames
     const matchGameModal = useOverlayState();
     const removeGameModal = useOverlayState();
 
+    useEffect(() => {
+        if (filter !== "outdated" || versionsModal.isOpen) return;
+        let active = true;
+        setOutdatedIds(null);
+        setOutdatedError(false);
+        GameVersionEndpoint.getOutdatedGameIds(library.id)
+            .then(ids => { if (active) setOutdatedIds(new Set(ids)); })
+            .catch(() => { if (active) setOutdatedError(true); });
+        return () => { active = false; };
+    }, [filter, library.id, versionsModal.isOpen, versionRefreshCount, retry]);
+
     const filteredItems = useMemo(() => {
         return getFilteredGames();
-    }, [games, filter, searchTerm]);
+    }, [games, filter, searchTerm, outdatedIds]);
 
     const sortedItems = useMemo(() => {
         return filteredItems.slice().sort((a, b) => {
@@ -93,6 +109,8 @@ export default function LibraryManagementGames({library}: LibraryManagementGames
             return filteredGames.filter(g => g.matchConfirmed);
         } else if (filter === "nonConfirmed") {
             return filteredGames.filter(g => !g.matchConfirmed);
+        } else if (filter === "outdated") {
+            return filteredGames.filter(g => outdatedIds?.has(g.id));
         }
 
         return filteredGames;
@@ -176,8 +194,13 @@ export default function LibraryManagementGames({library}: LibraryManagementGames
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <Select aria-label="Match status" value={filter}
-                    onChange={(value) => setFilter(value as "all" | "confirmed" | "nonConfirmed")}
+            <Select aria-label="Filter games" value={filter}
+                    onChange={(value) => {
+                        if (value === "all" || value === "confirmed" || value === "nonConfirmed" || value === "outdated") {
+                            if (value === "outdated" && filter !== "outdated") setOutdatedIds(null);
+                            setFilter(value);
+                        }
+                    }}
                     className="w-full sm:w-64">
                 <Select.Trigger>
                     <Select.Value/>
@@ -197,11 +220,18 @@ export default function LibraryManagementGames({library}: LibraryManagementGames
                             Show only non confirmed
                             <ListBox.ItemIndicator/>
                         </ListBox.Item>
+                        <ListBox.Item id="outdated" textValue="Show outdated">
+                            Show outdated
+                            <ListBox.ItemIndicator/>
+                        </ListBox.Item>
                     </ListBox>
                 </Select.Popover>
             </Select>
         </div>
-        {compact ? <CompactGameList
+        {filter === "outdated" && outdatedError ? <div role="alert" className="text-danger">
+            Could not load outdated games. <Button size="sm" onPress={() => setRetry(retry + 1)}>Retry</Button>
+        </div> : filter === "outdated" && outdatedIds === null ? <p role="status">Loading outdated games...</p> :
+        compact ? <CompactGameList
             games={sortedItems}
             label="Games in library"
             sortDescriptor={sortDescriptor}
