@@ -29,6 +29,8 @@ const IMAGE_FIELDS = ["coverImage", "headerImage"];
 const COUNT_ONLY_FIELDS = ["keywords", "videoUrls"];
 // URLs differ between providers by nature, so these are never flagged as conflicting
 const NOT_COMPARABLE_FIELDS = [...IMAGE_FIELDS, "images", "videoUrls"];
+// Media fields (screenshots and videos) are automatically combined from all sources and not shown in the manual selector
+const MEDIA_FIELDS = ["images", "videoUrls"];
 const MAX_SCREENSHOT_THUMBNAILS = 3;
 
 function comparisonKey(field: string, values: string[]): string {
@@ -159,7 +161,9 @@ export default function InspectMetadataSourcesModal({
         return providers.some(s => conflicts(field, s.key));
     }
 
-    const allFields = Object.keys(METADATA_FIELD_LABELS).filter(field => sources.some(s => s.values?.[field]));
+    const allFields = Object.keys(METADATA_FIELD_LABELS).filter(field => 
+        !MEDIA_FIELDS.includes(field) && sources.some(s => s.values?.[field])
+    );
     const fields = onlyDifferences ? allFields.filter(isDifferent) : allFields;
 
     return (
@@ -181,6 +185,11 @@ export default function InspectMetadataSourcesModal({
                                         plugin priority. {onApply
                                         ? "Pinned fields are applied when you click Apply and kept when the metadata is refreshed."
                                         : "Pinned fields are applied when you pick this result and kept when the metadata is refreshed."}
+                                    </p>
+                                )}
+                                {interactive && (
+                                    <p className="text-sm text-muted">
+                                        Media (screenshots and videos) are automatically combined from all selected sources.
                                     </p>
                                 )}
                                 {interactive && pinnedCount > 0 && (
